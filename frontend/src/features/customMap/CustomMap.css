@@ -1,0 +1,50 @@
+.custom-map-page { min-height: 100dvh; background: var(--cream, #fff2dc); color: var(--ink, #1b1830); }
+.custom-map-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 24px; border-bottom: 2px solid var(--ink, #1b1830); }
+.custom-map-header h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.2rem); text-align: center; }
+.custom-map-header button:first-child { justify-self: start; }
+.custom-map-header button:last-child { justify-self: end; }
+.custom-map-muted { color: var(--ink-soft, #5d5874); font-size: .9rem; line-height: 1.5; }
+.custom-map-error { color: #b42318; font-weight: 600; text-align: center; }
+.custom-map-success { color: #17633b; font-weight: 600; text-align: center; }
+.custom-map-footer { padding: 20px; text-align: center; background: var(--paper, #fffaf1); border-top: 2px solid var(--ink, #1b1830); }
+.custom-map-footer p { margin: 12px 0 0; }
+.custom-map-footer .primary-button { width: auto; min-width: 180px; margin: 0; }
+.custom-map-controls { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.custom-map-controls input { width: min(400px, 100%); }
+.custom-map-catalog { display: flex; flex-direction: column; height: 100dvh; min-height: 480px; }
+.custom-map-catalog > header, .custom-map-catalog > footer { flex-shrink: 0; }
+.custom-map-catalog__content { width: min(960px, 100%); margin: 0 auto; padding: 24px; flex: 1; min-height: 0; overflow: auto; }
+.custom-map-catalog__section { margin: 24px 0 40px; }
+.custom-map-catalog__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; }
+body .custom-map-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 110px; border-radius: var(--r-m, 16px); overflow-wrap: anywhere; }
+body .custom-map-card:nth-child(3n+1) { background: var(--sun, #ffc53a); }
+body .custom-map-card:nth-child(3n+2) { background: var(--water, #bcd3ff); }
+.custom-map-upload__form { display: flex; flex-direction: column; }
+.custom-map-upload__image { width: min(1000px, 100%); margin: 0 auto; padding: 20px 24px 0; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.custom-map-upload__image label { display: block; font-weight: 600; margin-bottom: 10px; }
+.custom-map-upload__image input { max-width: 100%; }
+.custom-map-upload__image img { width: 180px; height: 115px; object-fit: contain; border-radius: 10px; background: var(--paper, #fff); }
+.custom-map-upload__hint { text-align: center; padding: 0 16px; }
+.custom-map-upload__map { width: min(1000px, calc(100% - 48px)); height: max(360px, 48dvh); margin: 0 auto 24px; }
+.custom-map-game { display: grid; grid-template-rows: auto minmax(440px, 1fr) auto; height: 100dvh; min-height: 640px; }
+.custom-map-game__header { padding: 16px 24px; }
+.custom-map-game__header h1 { font-size: clamp(1.1rem, 2vw, 1.7rem); text-align: center; margin: 0; }
+.custom-map-game__header span { overflow-wrap: anywhere; }
+.custom-map-game__photo-area { position: relative; min-height: 0; min-width: 0; background: #202b36; }
+.custom-map-game__photo { display: block; width: 100%; height: 100%; object-fit: contain; }
+.custom-map-game__guess-map { position: absolute; right: 20px; bottom: 20px; z-index: 2; }
+.custom-map-game__loading, .custom-map-game__image-error { display: grid; place-content: center; text-align: center; background: #202b36; color: #fff; height: 100%; }
+@media (max-width: 600px) {
+  .custom-map-header { grid-template-columns: 1fr 1fr; padding: 16px; }
+  .custom-map-header h1 { grid-column: 1 / -1; grid-row: 1; }
+  .custom-map-header button { grid-row: 2; }
+  .custom-map-upload__image { flex-direction: column; align-items: flex-start; padding: 16px 16px 0; }
+  .custom-map-upload__map { width: calc(100% - 32px); }
+  .custom-map-game { height: auto; min-height: 100dvh; grid-template-rows: auto minmax(500px, 1fr) auto; }
+  .custom-map-game__header { grid-template-columns: 1fr 1fr; padding: 16px; }
+  .custom-map-game__header h1 { grid-row: 1; grid-column: 1 / -1; }
+  .custom-map-game__photo-area { display: flex; flex-direction: column; }
+  .custom-map-game__photo { height: 300px; }
+  .custom-map-game__guess-map { position: static; padding: 16px; }
+  .custom-map-game__guess-map .guess-map { width: 100%; }
+}

@@ -9,6 +9,9 @@ import { SinglePlayerRoundsPage } from './features/singlePlayer/SinglePlayerRoun
 import { CapitalFinderPage } from './features/capfinder/CapitalFinderPage'
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage'
 import { FlagMatcherPage } from './features/flags/FlagMatcherPage'
+import { CustomMapPage } from './features/customMap/CustomMapPage'
+import { UploadLocationPage } from './features/customMap/UploadLocationPage'
+import { CustomMapGamePage } from './features/customMap/CustomMapGamePage'
 export default function App() { 
     return (
     <BrowserRouter>
@@ -22,6 +25,9 @@ export default function App() {
         <Route path="/capitalfinder" element={<CapitalFinderPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/flags" element={<FlagMatcherPage />} />
+        <Route path="/custommap" element={<CustomMapPage />} />
+        <Route path="/custommap/upload" element={<UploadLocationPage />} />
+        <Route path="/custommap/play/:source/:tag" element={<CustomMapGamePage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/" element={<Navigate to="/authpage" />} />
       </Routes>

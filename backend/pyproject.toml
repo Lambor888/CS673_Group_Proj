@@ -6,8 +6,11 @@ dependencies = [
     "alembic>=1.20.0",
     "argon2-cffi>=25.1.0",
     "fastapi[standard]>=0.115",
+    "filelock>=4.3.2",
+    "pillow>=13.0.0",
     "pydantic-settings>=2.15.0",
     "pyjwt[crypto]>=2.15.1",
+    "python-multipart>=0.0.32",
     "sqlalchemy>=2.1.3",
 ]
 

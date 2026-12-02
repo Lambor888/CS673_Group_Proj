@@ -38,6 +38,12 @@ class Result(BaseModel):
     guess: Guess
     answer: Point  # Revealed only after the guess is scored.
 
+    @classmethod
+    def for_location(cls, lat: float, lng: float, guess: Guess) -> "Result":
+        distance = round(haversine_distance(lat, lng, guess.lat, guess.lng), 3)
+        return cls(distance_km=distance, score=single_player_round_score(distance),
+                   guess=guess, answer=Point(lat=lat, lng=lng))
+
 
 class RoundOut(BaseModel):
     # Only the panorama id goes to the browser before the guess, so the answer
@@ -99,13 +105,7 @@ def submit_guess(round_id: UUID, body: Guess, user=Depends(get_current_user), db
             raise HTTPException(404, "Round not found or expired. Reload the page.")
         if current.result is None:
             location = current.location
-            distance = round(haversine_distance(location.lat, location.lng, body.lat, body.lng), 3)
-            current.result = Result(
-                distance_km=distance,
-                score=single_player_round_score(distance),
-                guess=body,
-                answer=Point(lat=location.lat, lng=location.lng),
-            )
+            current.result = Result.for_location(location.lat, location.lng, body)
             newly_scored = True
         result = current.result
     if newly_scored:  # a retried guess request doesn't count twice
