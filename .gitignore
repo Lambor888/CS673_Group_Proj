@@ -22,3 +22,4 @@ __pycache__/
 backend/uploads/locations/*.tmp
 backend/app/modules/location/locations.json.lock
 backend/app/modules/location/locations.json.tmp
+image_archive
