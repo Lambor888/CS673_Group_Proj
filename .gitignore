@@ -17,3 +17,5 @@ __pycache__/
 *.db-journal
 # Local development server logs
 .dev-logs/
+
+image_archive

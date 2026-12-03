@@ -9,6 +9,9 @@ import { SinglePlayerRoundsPage } from './features/singlePlayer/SinglePlayerRoun
 import { CapitalFinderPage } from './features/capfinder/CapitalFinderPage'
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage'
 import { FlagMatcherPage } from './features/flags/FlagMatcherPage'
+import {FeatureSelector} from './features/featureSelector/FeatureSelector'
+import {FeatureGame} from './features/featureSelector/FeatureGame'
+
 export default function App() { 
     return (
     <BrowserRouter>
@@ -24,6 +27,8 @@ export default function App() {
         <Route path="/flags" element={<FlagMatcherPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/" element={<Navigate to="/authpage" />} />
+        <Route path="/featurePractice" element={<FeatureSelector />} />
+        <Route path="/featurePractice/:ind" element={<FeatureGame />} />
       </Routes>
     </BrowserRouter>
     );

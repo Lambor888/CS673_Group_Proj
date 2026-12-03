@@ -1,0 +1,79 @@
+
+
+
+.parent-container{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.submission-button{
+    width: 80px;
+    height: 30px;
+    background-color: rgb(194, 194, 194);
+    color:black;
+}
+
+
+.submission-button:hover{
+    color:black;
+    background-color: gray;
+}
+
+.submission-button:disabled{
+    color:black;
+    background-color: gray;
+}
+
+.game-image { 
+    max-width: 100%; 
+    max-height: 60vh; 
+    object-fit: contain; 
+}
+
+.flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1000;
+    animation: flash-fade 600ms ease-out forwards;
+}
+
+.flash-correct {
+    background: radial-gradient(circle at center, rgba(0, 200, 83, 0) 30%, rgba(0, 200, 83, 0.55) 100%);
+}
+
+.flash-wrong {
+    background: radial-gradient(circle at center, rgba(229, 57, 53, 0) 30%, rgba(229, 57, 53, 0.55) 100%);
+}
+
+@keyframes flash-fade {
+    0%   { opacity: 0; }
+    20%  { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.wrong-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 640px;
+    margin: 1rem auto;
+}
+
+.wrong-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e53935;
+    border-left-width: 4px;
+    border-radius: 8px;
+    background: rgba(229, 57, 53, 0.08);
+}
+
+.wrong-box > :nth-child(1) { text-align: left; }
+.wrong-box > :nth-child(2) { text-align: center; }
+.wrong-box > :nth-child(3) { text-align: right; }

@@ -1,0 +1,18 @@
+
+
+.selector-page{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.button{
+    width: 100px;
+    height:50px;
+    background-color: rgb(194, 193, 193);
+}
+
+.button:hover{
+    background-color: rgb(153, 150, 150);
+}
