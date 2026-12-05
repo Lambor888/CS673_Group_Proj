@@ -7,7 +7,7 @@ import pytest
 from app.main import app
 from app.modules.auth.deps import get_current_user
 from app.modules.auth.models import User
-from app.modules.location import service
+from app.modules.location import service, storage
 from app.modules.singlePlayer import router as game
 from app.scoring import MAX_ROUND_SCORE, single_player_round_score
 
@@ -149,7 +149,7 @@ def test_location_retry_limit_and_exclusion(monkeypatch):
     monkeypatch.setattr(service, 'lookup_location', lookup)
     with pytest.raises(service.LocationError, match='No new'):
         service.generate_location({'same'})
-    assert len(calls) == len(service.LOCATIONS)
+    assert len(calls) == sum(not spot.get("bUserUpload", False) for spot in storage.load_locations())
 
 
 def test_missing_server_key(monkeypatch):

@@ -9,6 +9,7 @@ from urllib.request import urlopen
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
+from app.modules.location.storage import LocationStorageError, load_locations, normalize_tag
 
 
 class LocationError(Exception):
@@ -19,10 +20,6 @@ class Location(BaseModel):
     pano_id: str = Field(min_length=1)
     lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
     lng: float = Field(ge=-180, le=180, allow_inf_nan=False)
-
-
-# Pre-loaded dataset: one spot per line in locations.json, each on official Google Street View.
-LOCATIONS = json.loads((Path(__file__).parent / "locations.json").read_text(encoding="utf-8"))
 
 
 class CapitalPoint(BaseModel):
@@ -85,10 +82,25 @@ def lookup_location(lat: float, lng: float) -> Location | None:
         raise LocationError("Google returned invalid street-view metadata.") from None
 
 
-def generate_location(used_panos=()) -> Location:
-    """Pick a random spot from locations.json that this game has not shown yet."""
-    for spot in random.sample(LOCATIONS, len(LOCATIONS)):
+def generate_location(used_panos=(), *, tag: str | None = None, allow_repeat: bool = False) -> Location:
+    """Select official Street View only, optionally within a case-insensitive tag."""
+    selected_tag = normalize_tag(tag) if tag is not None else None
+    try:
+        records = load_locations()
+    except LocationStorageError as exc:
+        raise LocationError(str(exc)) from exc
+    candidates = [spot for spot in records if not spot.get("bUserUpload", False)
+                  and (selected_tag is None or selected_tag in spot.get("tag", []))]
+    if not candidates:
+        raise LocationError("No street-view locations are available for this tag.")
+    fallback = None
+    for spot in random.sample(candidates, len(candidates)):
         location = lookup_location(spot["lat"], spot["lng"])
         if location is not None and location.pano_id not in used_panos:
             return location
+        if location is not None:
+            fallback = location
+    # Practice maps may contain a single location. Existing game modes still forbid repeats.
+    if allow_repeat and fallback is not None:
+        return fallback
     raise LocationError("No new street view found. Please try again.")

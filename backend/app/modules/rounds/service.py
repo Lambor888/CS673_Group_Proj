@@ -25,7 +25,9 @@ from app.scoring import (
 # ---- Tunable settings -------------------------------------------------------
 ROUND_SECONDS = 60            # time a player has to guess each round
 LAST_GUESS_SECONDS = 10       # once someone has guessed, the others have at most this long
+ROUND_GUESS_SECONDS = 10
 MIN_LOBBY_PLAYERS = 2
+
 
 
 class GameError(Exception):

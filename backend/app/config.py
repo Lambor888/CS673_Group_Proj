@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     # OAuth client id for "Sign in with Google" (same value as the frontend's VITE_GOOGLE_CLIENT_ID).
     # Empty = Google sign-in is turned off.
     google_client_id: str = ""
+    # Persist both paths on the server; locations and photos are shared by all users.
+    location_data_file: Path = BACKEND_DIR / "app" / "modules" / "location" / "locations.json"
+    location_upload_dir: Path = BACKEND_DIR / "uploads" / "locations"
     # Local default: a SQLite file, nothing to install.
     # CI/deploy: set DATABASE_URL=postgresql+psycopg://user:pass@host/db
     database_url: str = f"sqlite:///{BACKEND_DIR / 'dev.db'}"

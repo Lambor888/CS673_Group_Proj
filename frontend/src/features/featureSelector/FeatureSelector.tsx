@@ -1,5 +1,5 @@
-import { useParams } from 'react-router-dom'
-import { useCallback, useEffect, useState, useRef } from 'react'
+// import { useParams } from 'react-router-dom'
+// import { useCallback, useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './FeatureSelector.css'
 

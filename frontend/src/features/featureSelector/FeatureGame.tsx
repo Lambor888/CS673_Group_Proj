@@ -1,16 +1,22 @@
 import { useParams } from 'react-router-dom'
-import { useCallback, useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
+// import { useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './FeatureGame.css'
-import {getToken, getUsername, isLoggedIn, logout} from '../userAuth/api'
+import {getToken} from '../userAuth/api'
+// import {getUsername, isLoggedIn, logout} from '../userAuth/api'
 import { request } from '../requestHandler'
 
 
 export function FeatureGame(){
+    const { ind } = useParams<{ind: string}>()
+    return <FeatureGameContent key={ind} ind={ind} />
+}
+
+function FeatureGameContent({ ind }: { ind: string | undefined }){
     const [imageNum, updateImageNum] = useState(1)
     const [filledIn, setFilledIn] = useState(false)
     const [entry, setEntry] = useState('')
-    const { ind } = useParams<{ind: string}>()
     const [images, setImages] = useState<{ id: string, url: string }[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -18,7 +24,7 @@ export function FeatureGame(){
     const [numCorrect, setNumCorrect] = useState(0)
     const [countriesWrong, setCountriesWrong] = useState<{guess: string, country: string, img_number:number}[]>([])
     const [numImages, setNumImages] = useState(0)
-    const username = getUsername()
+    // const username = getUsername()
 
     const navigator = useNavigate()
 
@@ -138,8 +144,9 @@ export function FeatureGame(){
     useEffect(() => {
         if (ind === undefined) return
         let cancelled = false
-        setLoading(true)
-        setError(null)
+        // Changing the category key restores the initial loading and error states.
+        // setLoading(true)
+        // setError(null)
 
         request<{ images: { id: string, url: string }[] }>(
             `/api/features/${ind}/images`,

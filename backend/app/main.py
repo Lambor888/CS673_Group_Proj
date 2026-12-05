@@ -12,6 +12,8 @@ from app.modules.rounds.router import router as rounds_router
 from app.modules.multiplayer_loop.router import router as multiplayer_router
 from app.modules.capfinder.router import router as capfinder_router
 from app.modules.flags.router import router as flags_router
+from app.modules.location.router import router as location_router
+from app.modules.singlePlayer.custom import router as custom_map_router
 from app.modules.feature_practice.router import router as feature_router
 app = FastAPI(title="GeoGuessr Clone")
 
@@ -31,5 +33,7 @@ app.include_router(rounds_router)
 app.include_router(multiplayer_router)
 app.include_router(capfinder_router)
 app.include_router(flags_router)
+app.include_router(location_router)
+app.include_router(custom_map_router)
 app.include_router(feature_router)
 

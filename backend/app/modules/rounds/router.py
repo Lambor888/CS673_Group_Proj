@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.modules.auth.deps import get_current_user
 from app.modules.profile.models import GameHistory, RoundResult
+from app.modules.lobby.router import lobby_lock, lobby_manager
 from app.modules.location.service import Location, LocationError, generate_location
 from app.modules.rounds.service import (
     GameError, GameRound, PlayerGuess, SinglePlayerGame,

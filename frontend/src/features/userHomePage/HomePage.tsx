@@ -115,7 +115,7 @@ export function HomePage() {
         <nav className="home-page__menu" aria-label="Game modes">
           <button type="button" onClick={() => navigate('/singleplayer')}>singleplayer</button>          
           <button type="button" onClick={() => navigate('/capitalfinder')}>capitalfinder</button>
-          <button type="button" onClick={() => navigate('/leaderboard')}>leaderboard</button>
+          <button type="button" onClick={() => navigate('/custommap')}>custommap</button>
           <button type="button" onClick={() => navigate('/flags')}>flags</button>
           <button type="button" onClick={() => navigate('/featurePractice')}>Practice Features</button>
         </nav>
@@ -129,6 +129,7 @@ export function HomePage() {
             <strong>{username ?? 'Player'}</strong>
           </button>
           <button type="button" disabled={loggingOut} onClick={handleLogout}>Log out</button>
+          <button type="button" className="home-page__leaderboard" onClick={() => navigate('/leaderboard')}>leaderboard</button>
         </div>
       </header>
 

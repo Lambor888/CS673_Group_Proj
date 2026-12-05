@@ -18,4 +18,8 @@ __pycache__/
 # Local development server logs
 .dev-logs/
 
+# Uploaded photos and the shared location JSON are versioned; temporary files stay local.
+backend/uploads/locations/*.tmp
+backend/app/modules/location/locations.json.lock
+backend/app/modules/location/locations.json.tmp
 image_archive
