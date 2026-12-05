@@ -4,12 +4,13 @@ import shutil
 import torch
 from PIL import Image, ImageOps
 from transformers import Owlv2ForObjectDetection, Owlv2Processor
+import random
 
 
 class ImagePruner:
     FEATURES = {
         "rooftops": ["a roof top", "a rooftop", "a roof of a building"],
-        "signs": ["a sign", "a street sign", "a road sign"],
+        "signs": ["a sign", "a street sign", "a road sign","a speed limit sign", "A mile indicator"],
         "lamp post": ["a lamp post", "a street lamp", "a street light"],
         "street_markers": ["a street", "a road", "asphalt road"],
         "car": ["a car", "a parked car"],
@@ -17,10 +18,11 @@ class ImagePruner:
         "traffic light": ["a traffic light", "a traffic signal"],
         "power line": ["a power line", "an overhead electrical wire"],
         "people": ["a person", "a pedestrian"],
-        "vegetation": ["a plant", "a tree", "a flower"]
+        "vegetation": ["a plant", "a tree", "a flower"],
+        "poles": ["a power pole", "a transformer", "a pole with cables"]
     }
 
-    def __init__(self, image_dir, output_dir="../backend/app/modules/feature_practice/images", model_name="google/owlv2-base-patch16-ensemble", threshold=0.15, batch_size=4, device="cpu"):
+    def __init__(self, image_dir, output_dir="../backend/app/modules/feature_practice/images", model_name="google/owlv2-base-patch16-ensemble", threshold=0.15, batch_size=4, device="cpu", max_per_country=None, max_total=None, seed=0):
         if not os.path.isdir(image_dir):
             raise NotADirectoryError("Not a directory")
 
@@ -29,6 +31,9 @@ class ImagePruner:
         self.model_name = model_name
         self.threshold = threshold
         self.batch_size = batch_size
+        self.max_per_country = max_per_country
+        self.max_total = max_total
+        self.seed = seed
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
         self.processor = None
@@ -51,15 +56,22 @@ class ImagePruner:
             return None
 
     def list_files(self):
+        rng = random.Random(self.seed)
         items = []
         for country in sorted(os.listdir(self.image_dir)):
             country_dir = os.path.join(self.image_dir, country)
             if not os.path.isdir(country_dir) or country.lower() in self.FEATURES:
                 continue
+            paths = []
             for name in sorted(os.listdir(country_dir)):
                 path = os.path.join(country_dir, name)
                 if os.path.isfile(path):
-                    items.append((country, path))
+                    paths.append((country, path))
+            if self.max_per_country is not None and len(paths) > self.max_per_country:
+                paths = rng.sample(paths, self.max_per_country)
+            items.extend(paths)
+        if self.max_total is not None and len(items) > self.max_total:
+            items = rng.sample(items, self.max_total)
         return items
 
     def flush(self, imgs, items, queries, feature_slices, threshold, counts):
@@ -125,7 +137,7 @@ class ImagePruner:
 
 if __name__ == "__main__":
     IMAGE_DIR = "./image_archive"
-    FEATURES = ["rooftops", "vegetation", "people", "street_markers", "signs"]
+    FEATURES = ["rooftops", "vegetation", "people", "car", "poles"]
     THRESHOLD = 0.2 
 
-    ImagePruner(IMAGE_DIR).prune(FEATURES, THRESHOLD)
+    ImagePruner(IMAGE_DIR, max_per_country=5).prune(FEATURES, THRESHOLD)

@@ -4,14 +4,14 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-
+import random
 from app.modules.auth.deps import get_current_user
 from app.modules.auth.models import User
 
 router = APIRouter(prefix="/features", tags=["feature practice"])
 
 IMAGE_ROOT = Path(__file__).resolve().parent / "images"
-FEATURES = ["rooftops", "vegetation", "people", "street_markers", "signs"]
+FEATURES = ["rooftops", "vegetation", "people", "car", "poles"]
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
@@ -36,7 +36,7 @@ def list_images(ind: int, user: User = Depends(get_current_user)):
     files = [p for p in folder.iterdir() if p.suffix.lower() in EXTENSIONS]
     random.shuffle(files)
     img_lst = [ImageInfo(id=p.name, url=f"/features/{ind}/images/{p.name}") for p in files]
-    sub_lst = img_lst[:10]
+    sub_lst = random.sample(img_lst, 10)
     return ImageList(images=sub_lst)
 
 

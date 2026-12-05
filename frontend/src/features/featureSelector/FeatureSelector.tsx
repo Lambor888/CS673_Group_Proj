@@ -6,7 +6,7 @@ import './FeatureSelector.css'
 
 
 export function FeatureSelector(){
-    let lst: string[] = ["Roof Tops", "Vegetation", "People", "Street Markers", "Signs"]
+    let lst: string[] = ["Roof Tops", "Vegetation", "People", "Cars", "Power Poles"]
     const navigator = useNavigate()
     return (
 
