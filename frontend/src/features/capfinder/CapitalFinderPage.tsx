@@ -87,7 +87,7 @@ function CapitalGame({ token }: { token: string }) {
     setError('')
     try {
       const value = !game ? await startRound(token, undefined, signal)
-        : game.finished ? await startRound(token, game.round_id, signal)
+        : game.finished ? await startRound(token, game.game_over ? undefined : game.round_id, signal)
         : mode === 'text' ? await submitAnswer(token, game.round_id, answer, signal)
           : await submitGuess(token, game.round_id, guess!, signal)
       if (!signal?.aborted) apply(value)
@@ -109,7 +109,7 @@ function CapitalGame({ token }: { token: string }) {
 
   return <main className="single-player-page capital-finder-page">
     <header className="game-hud capital-finder-page__header">
-      <span className="game-hud__round">{game ? `Round ${game.number}` : 'Round —'}</span>
+      <span className="game-hud__round">{game ? `Round ${game.number} / 5` : 'Round —'}</span>
       <div className="capital-finder-page__prompt">
         <span>{mode === 'text' ? 'Name the capital of' : 'Find the capital of'}</span>
         <strong>{game?.country ?? 'Loading…'}</strong>
@@ -137,12 +137,14 @@ function CapitalGame({ token }: { token: string }) {
             placeholder="Enter the capital name" />
         </>}
         <button type="submit" disabled={pending || (!!game && !game.finished && !hasAnswer)}>
-          {pending ? 'Please wait…' : !game ? 'Retry' : game.finished ? 'Next round' : mode === 'text' ? 'Submit answer' : 'Submit guess'}
+          {pending ? 'Please wait…' : !game ? 'Retry' : game.game_over ? 'Play again' : game.finished ? 'Next round' : mode === 'text' ? 'Submit answer' : 'Submit guess'}
         </button>
         <label htmlFor="capital-result">Result</label>
         <input id="capital-result" readOnly value={result} placeholder="Submit a guess to see your score" />
         <button className="game-exit" type="button" onClick={() => navigate('/homepage', { replace: true })}>Exit game</button>
+        {game?.game_over && <button type="button" onClick={() => navigate('/leaderboard?mode=capitals')}>View leaderboard</button>}
       </form>
+      {game?.game_over && <p className="rounds-summary" role="status">Game over · {game.total_score.toLocaleString()} pts</p>}
       {error && <p className="single-player-page__error" role="alert">{error}</p>}
     </footer>
   </main>

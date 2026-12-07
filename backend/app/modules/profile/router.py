@@ -23,7 +23,8 @@ def my_history(user: User = Depends(get_current_user), db: Session = Depends(get
 
 
 @router.get("/leaderboard", response_model=list[LeaderboardEntry])
-def get_leaderboard(mode: Literal["single", "flags", "lobby"] = "single", scope: Literal["global", "friends"] = "global",
+def get_leaderboard(mode: Literal["single", "flags", "capitals", "features", "lobby"] = "single",
+                    scope: Literal["global", "friends"] = "global",
                     user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Best score per player (most wins for lobby). scope=friends shows only you and your friends."""
     ids = None

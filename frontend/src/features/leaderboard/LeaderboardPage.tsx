@@ -4,7 +4,7 @@ import { isLoggedIn } from '../userAuth/api'
 import { getLeaderboard } from '../profilePage/api'
 import type { LeaderboardEntry, LeaderboardScope } from '../profilePage/api'
 
-const MODES = [['single', 'Single player'], ['flags', 'Flags'], ['lobby', 'Multiplayer']] as const
+const MODES = [['single', 'Single player'], ['flags', 'Flags'], ['capitals', 'Capital finder'], ['features', 'Feature practice'], ['lobby', 'Multiplayer']] as const
 
 type Result = { key: string; rows?: LeaderboardEntry[]; error?: string }
 

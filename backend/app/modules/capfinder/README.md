@@ -11,8 +11,9 @@ The frontend renders the server's `mode` and has no mode selector or URL-based
 mode override. Refresh/resume/poll preserves the existing round and its mode.
 Both round types share the round counter, used-country set, and total score.
 
-Both modes have unlimited rounds and the existing server-side `ROUND_SECONDS`
-deadline (currently 60 seconds). Scores are not written to profile/history tables.
+A game is 5 rounds (`SINGLE_PLAYER_ROUNDS`), each with the server-side `ROUND_SECONDS`
+deadline (currently 60 seconds). A finished game is saved once to history as mode
+`capitals` (its leaderboard); starting a round with no previous ID then begins a new game.
 Sessions are lost on server restart and require a single server worker.
 
 ## Country pool

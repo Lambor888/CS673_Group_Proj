@@ -6,6 +6,7 @@ export interface CapitalState {
   country: string
   seconds_left: number
   finished: boolean
+  game_over: boolean
   total_score: number
   score: number | null
   distance_km: number | null

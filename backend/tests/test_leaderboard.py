@@ -84,3 +84,15 @@ def test_lobby_board_ranks_by_wins_then_win_rate_then_games(client, db_session):
     board = client.get("/profile/leaderboard?mode=lobby", headers=headers["alice"]).json()
     assert [(e["username"], e["wins"], e["games"]) for e in board] == [
         ("carol", 3, 10), ("bob", 2, 2), ("alice", 2, 4), ("erin", 0, 2), ("dave", 0, 1)]
+
+
+def test_feature_practice_results_and_capitals_have_their_own_boards(client, db_session):
+    headers, ids = setup(client, db_session)
+    game(db_session, ids["carol"], 4000, mode="capitals")
+    post = lambda ind, body, h=headers["alice"]: client.post(f"/features/{ind}/result", json=body, headers=h).status_code
+    assert post(0, {"correct": 7}) == post(4, {"correct": 10}) == post(1, {"correct": 3}) == 204
+    assert post(2, {"correct": 11}) == post(2, {"correct": -1}) == post(2, {}) == 422
+    assert post(5, {"correct": 5}) == post(-1, {"correct": 5}) == 404
+    assert post(0, {"correct": 5}, {}) == 401
+    assert rows(client.get("/profile/leaderboard?mode=features", headers=headers["bob"])) == [(1, "alice", 10, 3)]
+    assert rows(client.get("/profile/leaderboard?mode=capitals", headers=headers["bob"])) == [(1, "carol", 4000, 1)]
