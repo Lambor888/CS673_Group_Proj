@@ -66,6 +66,7 @@ function FlagMatcher() {
           <label htmlFor="flag-result">Result</label>
           <input id="flag-result" readOnly value={resultText} placeholder="Choose a country to see your result" />
           <button className="game-exit" type="button" onClick={() => navigate('/homepage')}>Exit game</button>
+          {result?.done && <button type="button" onClick={() => navigate('/leaderboard?mode=flags')}>View leaderboard</button>}
         </div>
         {result?.done && <p className="flag-matcher-page__summary" role="status">Game over · {result.score} / 10 pts</p>}
         {error && <p className="single-player-page__error" role="alert">{error}</p>}

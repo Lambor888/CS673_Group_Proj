@@ -72,19 +72,26 @@ class LeaderboardEntry(BaseModel):
     username: str
     best_score: int
     games: int
+    wins: int
 
 
 def leaderboard(db: Session, mode: str = "single", user_ids: list[int] | None = None,
                 limit: int = 50) -> list[LeaderboardEntry]:
-    """Each player's best final score in a mode, highest first. user_ids limits it (friends board)."""
-    best = func.max(GameHistory.final_score)
-    query = (select(User.username, best, func.count(GameHistory.id))
+    """Score modes: best final score, first to reach it wins ties. lobby: wins, then win rate, then games.
+    user_ids limits it (friends board)."""
+    query = (select(User.username, GameHistory.final_score, GameHistory.won)
              .join(User, User.id == GameHistory.user_id)
              .where(GameHistory.mode == mode)
-             .group_by(User.id, User.username)
-             .order_by(best.desc(), User.username)
-             .limit(limit))
+             .order_by(GameHistory.created_at, GameHistory.id))
     if user_ids is not None:
         query = query.where(GameHistory.user_id.in_(user_ids))
-    return [LeaderboardEntry(rank=rank, username=name, best_score=score, games=games)
-            for rank, (name, score, games) in enumerate(db.execute(query), start=1)]
+    players: dict[str, dict] = {}
+    for order, (name, score, won) in enumerate(db.execute(query)):
+        p = players.setdefault(name, {"username": name, "best_score": score, "games": 0, "wins": 0, "reached": order})
+        if score > p["best_score"]:
+            p.update(best_score=score, reached=order)
+        p["games"] += 1
+        p["wins"] += won
+    key = ((lambda p: (-p["wins"], -p["wins"] / p["games"], -p["games"], p["username"])) if mode == "lobby"
+           else (lambda p: (-p["best_score"], p["reached"], p["username"])))
+    return [LeaderboardEntry(rank=rank, **p) for rank, p in enumerate(sorted(players.values(), key=key)[:limit], start=1)]
