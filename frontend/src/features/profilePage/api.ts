@@ -21,6 +21,7 @@ export interface LeaderboardEntry {
   username: string
   best_score: number
   games: number
+  wins: number
 }
 
 export function getLeaderboard(scope: LeaderboardScope, mode = 'single') {

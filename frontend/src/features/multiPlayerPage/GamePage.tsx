@@ -214,6 +214,7 @@ function LobbyGamePage({ id }: { id: string }) {
                 <ol>{game.final_results?.map((player) => <li key={player.player_id}>
                   #{player.rank} {player.username}: {player.final_score.toLocaleString()} HP
                 </li>)}</ol>
+                <button type="button" onClick={() => navigate('/leaderboard?mode=lobby')}>View leaderboard</button>
               </div>
             </section> : game ? <GameCanvas
             key={`${game.current_round.number}:${game.current_round.pano_id}`}

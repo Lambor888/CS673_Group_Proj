@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 // import { useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './FeatureGame.css'
@@ -167,6 +167,13 @@ function FeatureGameContent({ ind }: { ind: string | undefined }){
 
     const currentImage = images[imageNum - 1]
     const finished = !loading && !error && images.length > 0 && imageNum > images.length
+    const saved = useRef(false)
+    useEffect(() => {
+        if (!finished || saved.current) return
+        saved.current = true
+        request(`/api/features/${ind}/result`, '', { method: 'POST', body: JSON.stringify({ correct: numCorrect }) }, getToken() ?? undefined)
+            .catch(() => {})
+    }, [finished, ind, numCorrect])
 
     function handleSubmission(e: React.FormEvent<HTMLFormElement>){
         e.preventDefault()
@@ -227,6 +234,7 @@ function FeatureGameContent({ ind }: { ind: string | undefined }){
                 })}
             </div>
             <button onClick={() => navigator(`/HomePage`)}>Return to Homepage</button>
+            <button onClick={() => navigator('/leaderboard?mode=features')}>View leaderboard</button>
         </div>
         
     )

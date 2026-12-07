@@ -67,14 +67,14 @@ def test_hidden_answer_and_resume(client):
     assert start(client, headers, data['round_id']).status_code == 409
 
 
-def test_unlimited_rounds_scores_and_no_database_writes(client, db_session):
-    _, headers = login_user(client, 'capital2')
+def test_five_rounds_scores_and_one_history_row(client, db_session):
+    user_id, headers = login_user(client, 'capital2')
     data = start(client, headers).json()
-    for number in range(1, 9):
+    for number in range(1, 5):
         assert data['number'] == number
         submitted = guess(client, headers, data['round_id']).json()
         assert submitted['finished'] and submitted['score'] == MAX_ROUND_SCORE
-        assert submitted['total_score'] == number * MAX_ROUND_SCORE
+        assert submitted['total_score'] == number * MAX_ROUND_SCORE and not submitted['game_over']
         retry = guess(client, headers, data['round_id'], 0, 0).json()
         assert retry == submitted
         next_state = start(client, headers, data['round_id']).json()
@@ -82,8 +82,17 @@ def test_unlimited_rounds_scores_and_no_database_writes(client, db_session):
         assert start(client, headers, data['round_id']).status_code == 409
         assert guess(client, headers, data['round_id']).status_code == 409
         data = next_state
-    assert db_session.scalar(select(func.count()).select_from(RoundResult)) == 0
     assert db_session.scalar(select(func.count()).select_from(GameHistory)) == 0
+    last = guess(client, headers, data['round_id']).json()
+    assert last['game_over'] and last['total_score'] == 5 * MAX_ROUND_SCORE
+    assert start(client, headers, data['round_id']).status_code == 409  # no sixth round
+    assert client.get('/capfinder', headers=headers).json()['game_over']
+    assert db_session.scalar(select(func.count()).select_from(RoundResult)) == 0
+    games = db_session.execute(select(GameHistory.user_id, GameHistory.mode, GameHistory.final_score,
+                                      GameHistory.rounds_played)).all()
+    assert games == [(user_id, 'capitals', 5 * MAX_ROUND_SCORE, 5)]
+    fresh = start(client, headers).json()  # no previous round: a new game
+    assert fresh['number'] == 1 and fresh['total_score'] == 0
 
 
 def test_timeout_and_user_isolation(client):
@@ -257,19 +266,20 @@ def test_text_timeout_and_other_user_cannot_submit(client):
 
 
 @pytest.mark.usefixtures('text_mode')
-def test_text_multi_capital_unlimited_rounds_and_no_history(client, monkeypatch, db_session):
+def test_text_multi_capital_rounds_and_game_over_on_timeout(client, monkeypatch, db_session):
     south_africa = next(c for c in CAPITALS if c.code == 'ZA')
     monkeypatch.setattr(service, 'generate_capital_location', lambda used=(): south_africa)
-    _, headers = login_user(client, 'text6')
+    user_id, headers = login_user(client, 'text6')
     data = start(client, headers).json()
-    for number in range(1, 8):
+    for number in range(1, 5):
         capital = south_africa.capitals[(number - 1) % len(south_africa.capitals)]
         result = answer(client, headers, data['round_id'], capital.name.upper()).json()
         assert result['total_score'] == number * MAX_ROUND_SCORE
         data = start(client, headers, data['round_id']).json()
         assert data['number'] == number + 1 and data['submitted_answer'] is None
-    assert db_session.scalar(select(func.count()).select_from(RoundResult)) == 0
-    assert db_session.scalar(select(func.count()).select_from(GameHistory)) == 0
+    router.games[user_id].current.started_at -= 61  # the last round times out
+    assert start(client, headers).json()['game_over']
+    assert db_session.scalars(select(GameHistory.final_score)).all() == [4 * MAX_ROUND_SCORE]
 
 
 @pytest.mark.parametrize('value', ['', '  ', 123, None, 'x' * 201])

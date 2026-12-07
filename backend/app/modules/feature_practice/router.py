@@ -3,10 +3,13 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
-import random
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.db import get_db
 from app.modules.auth.deps import get_current_user
 from app.modules.auth.models import User
+from app.modules.profile.service import record_game
 
 router = APIRouter(prefix="/features", tags=["feature practice"])
 
@@ -22,6 +25,10 @@ class ImageInfo(BaseModel):
 
 class ImageList(BaseModel):
     images: list[ImageInfo]
+
+
+class GameResult(BaseModel):
+    correct: int = Field(ge=0, le=10)
 
 
 @router.get("/{ind}/images", response_model=ImageList)
@@ -50,3 +57,11 @@ def get_image(ind: int, name: str):
         raise HTTPException(404, "No such image.")
     print(path)
     return FileResponse(path)
+
+
+@router.post("/{ind}/result", status_code=204)
+def save_result(ind: int, body: GameResult, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The browser checks answers, so this score is client-reported."""
+    if ind < 0 or ind >= len(FEATURES):
+        raise HTTPException(404, "Unknown feature.")
+    record_game(db, user.id, "features", body.correct, 10)

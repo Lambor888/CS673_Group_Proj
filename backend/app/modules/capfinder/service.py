@@ -1,6 +1,6 @@
 """In-memory capital practice; distance scoring plus a map-mode country bonus.
 
-One session per user, one server worker. No profile/history writes.
+One session per user, one server worker. Five rounds a game; finished games go to the leaderboard.
 """
 from dataclasses import dataclass, field
 import random
@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 from app.modules.location.service import CapitalLocation, generate_capital_location
 from app.modules.location.country import CountryView, is_location_in_country, lookup_country
 from app.modules.rounds.service import ROUND_SECONDS
-from app.scoring import haversine_distance, single_player_round_score
+from app.scoring import SINGLE_PLAYER_ROUNDS, haversine_distance, single_player_round_score
 
 CapitalMode = Literal['map', 'text']
 COUNTRY_BONUS = 1000
@@ -61,6 +61,12 @@ class CapitalGame:
     current: CapitalRound
     total_score: int = 0
     used_countries: set[str] = field(default_factory=set)
+    recorded: bool = False
+
+    @property
+    def over(self) -> bool:
+        self.current.refresh()
+        return self.current.finished and self.current.number >= SINGLE_PLAYER_ROUNDS
 
     @classmethod
     def start(cls):
@@ -73,6 +79,8 @@ class CapitalGame:
             raise CapitalGameError('Round changed. Refresh before continuing.')
         if not self.current.finished:
             raise CapitalGameError('Finish the current round first.')
+        if self.over:
+            raise CapitalGameError('Game over. Start a new game.')
         next_round = CapitalRound.generate(self.current.number + 1, self.used_countries)
         location = next_round.location
         if location.code in self.used_countries:

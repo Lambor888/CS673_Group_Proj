@@ -179,6 +179,7 @@ export function SinglePlayerRoundsPage() {
           <input id="round-result" readOnly value={resultText} placeholder="Submit a guess to see your score" />
           <button className="game-exit" type="button" disabled={pending}
             onClick={() => navigate('/homepage', { replace: true })}>Exit game</button>
+          {game?.over && <button type="button" onClick={() => navigate('/leaderboard?mode=single')}>View leaderboard</button>}
         </div>
         {game?.over && <p className="rounds-summary" role="status">
           Game over · {(game.total_score ?? 0).toLocaleString()} pts
