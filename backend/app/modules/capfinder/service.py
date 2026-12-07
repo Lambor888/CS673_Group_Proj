@@ -1,4 +1,4 @@
-"""In-memory capital practice; scoring reuses the single-player formula.
+"""In-memory capital practice; distance scoring plus a map-mode country bonus.
 
 One session per user, one server worker. No profile/history writes.
 """
@@ -9,11 +9,12 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from app.modules.location.service import CapitalLocation, generate_capital_location
-from app.modules.location.country import CountryView, lookup_country
+from app.modules.location.country import CountryView, is_location_in_country, lookup_country
 from app.modules.rounds.service import ROUND_SECONDS
 from app.scoring import haversine_distance, single_player_round_score
 
 CapitalMode = Literal['map', 'text']
+COUNTRY_BONUS = 1000
 
 
 def choose_mode() -> CapitalMode:
@@ -92,8 +93,10 @@ class CapitalGame:
             raise CapitalGameError('Time is up for this round.')
         distance = min(haversine_distance(lat, lng, capital.lat, capital.lng)
                        for capital in current.location.capitals)
+        # Finish the lookup before saving any result, so a failed request can be retried.
+        bonus = COUNTRY_BONUS if is_location_in_country(lat, lng, current.location.code) else 0
         current.distance_km = round(distance, 3)
-        current.score = single_player_round_score(distance)
+        current.score = single_player_round_score(distance) + bonus
         current.guess = {'lat': lat, 'lng': lng}
         current.finished = True
         self.total_score += current.score

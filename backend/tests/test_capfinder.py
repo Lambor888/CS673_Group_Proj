@@ -17,6 +17,8 @@ def fresh_game(monkeypatch):
     monkeypatch.setattr(service, 'choose_mode', lambda: 'map')
     monkeypatch.setattr(service, 'lookup_country', lambda code: CountryView(
         place_id=f'country-{code}', bounds={'north': 51, 'south': 41, 'east': 10, 'west': -5}))
+    # Distance-only baseline; country-bonus cases override this without calling Google.
+    monkeypatch.setattr(service, 'is_location_in_country', lambda lat, lng, code: False)
     monkeypatch.setattr(service, 'generate_capital_location', lambda used=(): CapitalLocation(
         code='FR', country='France', capitals=[{'name': 'Paris', 'lat': 48.8566, 'lng': 2.3522}]))
 
@@ -115,6 +117,66 @@ def test_distance_formula_and_multiple_capitals(client, monkeypatch):
     assert result['distance_km'] == round(distance, 3)
 
 
+@pytest.mark.parametrize('inside', [True, False])
+@pytest.mark.parametrize(('lat', 'lng'), [(48.8566, 2.3522), (45.7640, 4.8357)])
+def test_map_country_bonus_uses_round_country_and_is_awarded_once(client, monkeypatch, inside, lat, lng):
+    calls = []
+
+    def check_country(latitude, longitude, code):
+        calls.append((latitude, longitude, code))
+        return inside
+
+    monkeypatch.setattr(service, 'is_location_in_country', check_country)
+    _, headers = login_user(client, 'bonus1')
+    data = start(client, headers).json()
+    response = guess(client, headers, data['round_id'], lat, lng)
+    assert response.status_code == 200
+    result = response.json()
+    distance = haversine_distance(lat, lng, 48.8566, 2.3522)
+    expected = single_player_round_score(distance) + (1000 if inside else 0)
+    assert result['score'] == result['total_score'] == expected
+    assert result['distance_km'] == round(distance, 3) and result['finished']
+    assert guess(client, headers, data['round_id'], 0, 0).json() == result
+    assert calls == [(lat, lng, 'FR')]
+
+
+def test_map_country_failure_preserves_score_and_allows_retry(client, monkeypatch):
+    from app.modules.location.service import LocationError
+
+    _, headers = login_user(client, 'bonus2')
+    first = start(client, headers).json()
+    guess(client, headers, first['round_id'])
+    current = start(client, headers, first['round_id']).json()
+
+    def unavailable(*args):
+        raise LocationError('Unable to reach Google Geocoding. Please try again.')
+
+    monkeypatch.setattr(service, 'is_location_in_country', unavailable)
+    response = guess(client, headers, current['round_id'])
+    assert response.status_code == 503 and 'Geocoding' in response.json()['detail']
+    state = client.get('/capfinder', headers=headers).json()
+    assert state['round_id'] == current['round_id'] and not state['finished']
+    assert state['guess'] is None and state['distance_km'] is None and state['score'] is None
+    assert state['total_score'] == MAX_ROUND_SCORE
+
+    monkeypatch.setattr(service, 'is_location_in_country', lambda *args: True)
+    result = guess(client, headers, current['round_id']).json()
+    assert result['score'] == MAX_ROUND_SCORE + 1000
+    assert result['total_score'] == 2 * MAX_ROUND_SCORE + 1000
+    assert guess(client, headers, current['round_id']).json() == result
+
+
+def test_expired_or_stale_map_guess_does_not_request_country(client, monkeypatch):
+    monkeypatch.setattr(service, 'is_location_in_country',
+                        lambda *args: pytest.fail('Rejected guesses must not call Google'))
+    user_id, headers = login_user(client, 'bonus3')
+    current = start(client, headers).json()
+    assert guess(client, headers, uuid4()).status_code == 409
+    router.games[user_id].current.started_at -= 61
+    assert guess(client, headers, current['round_id']).status_code == 409
+    assert client.get('/capfinder', headers=headers).json()['total_score'] == 0
+
+
 @pytest.mark.parametrize('body', [{'lat': 91, 'lng': 0}, {'lat': 0, 'lng': 181},
                                 {'lat': 0, 'lng': 0, 'score': 5000}])
 def test_invalid_input(client, body):
@@ -126,6 +188,8 @@ def test_invalid_input(client, body):
 @pytest.fixture
 def text_mode(monkeypatch, fresh_game):
     monkeypatch.setattr(service, 'choose_mode', lambda: 'text')
+    monkeypatch.setattr(service, 'is_location_in_country',
+                        lambda *args: pytest.fail('Text mode must not check coordinate membership'))
 
 
 def answer(client, headers, round_id, value):

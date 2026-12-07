@@ -106,6 +106,8 @@ def submit_guess(round_id: UUID, body: Guess, user=Depends(get_current_user)):
             game.submit(round_id, body.lat, body.lng)
         except CapitalGameError as exc:
             raise HTTPException(409, str(exc)) from None
+        except LocationError as exc:
+            raise HTTPException(503, str(exc)) from None
         return state(game)
 
 

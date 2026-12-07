@@ -1,4 +1,4 @@
-"""Resolve country IDs/display bounds for Google's COUNTRY feature layer."""
+"""Look up country display bounds and check coordinates with Google Geocoding."""
 import json
 import re
 from time import monotonic
@@ -35,6 +35,64 @@ class CountryView(BaseModel):
 # In-memory, bounded to ISO country codes. Coordinates expire after one day.
 country_cache: dict[str, tuple[float, CountryView]] = {}
 CACHE_SECONDS = 24 * 60 * 60
+
+
+def is_location_in_country(lat: float, lng: float, country_code: str) -> bool:
+    if not isinstance(country_code, str):
+        raise LocationError('Use a two-letter country code, such as US or CN.')
+    code = country_code.strip().upper()
+    if not re.fullmatch(r'[A-Z]{2}', code):
+        raise LocationError('Use a two-letter country code, such as US or CN.')
+    if (isinstance(lat, bool) or not isinstance(lat, (int, float)) or not -90 <= lat <= 90
+            or isinstance(lng, bool) or not isinstance(lng, (int, float)) or not -180 <= lng <= 180):
+        raise LocationError('Coordinates must be finite numbers: latitude -90 to 90, longitude -180 to 180.')
+    key = settings.google_maps_api_key.strip()
+    if not key:
+        raise LocationError('Configure GOOGLE_MAPS_API_KEY in backend/.env before checking a country.')
+    # Do not filter by the target code: look up the actual country, then compare.
+    query = urlencode({'latlng': f'{lat},{lng}', 'result_type': 'country', 'language': 'en', 'key': key})
+    try:
+        with urlopen('https://maps.googleapis.com/maps/api/geocode/json?' + query, timeout=4) as response:
+            data = json.load(response)
+    except (URLError, TimeoutError, OSError, ValueError):
+        # Request URLs and raw errors can contain the backend key.
+        raise LocationError('Unable to reach Google Geocoding. Please try again.') from None
+    if not isinstance(data, dict):
+        raise LocationError('Google returned invalid country data.')
+    status = data.get('status')
+    if not isinstance(status, str):
+        raise LocationError('Google returned invalid country data.')
+    if status == 'ZERO_RESULTS':
+        return False
+    if status != 'OK':
+        messages = {
+            'REQUEST_DENIED': 'Enable Geocoding API and allow it on the backend Google API key.',
+            'OVER_QUERY_LIMIT': 'Google Geocoding request limit reached. Please try later.',
+        }
+        raise LocationError(messages.get(status, 'Google country lookup failed. Please try again.'))
+    results = data.get('results')
+    if not isinstance(results, list) or not results:
+        raise LocationError('Google returned invalid country data.')
+    codes: set[str] = set()
+    for result in results:
+        if not isinstance(result, dict) or not isinstance(result.get('types'), list):
+            raise LocationError('Google returned invalid country data.')
+        if 'country' not in result['types']:
+            continue
+        components = result.get('address_components')
+        if not isinstance(components, list):
+            raise LocationError('Google returned invalid country data.')
+        for component in components:
+            if not isinstance(component, dict) or not isinstance(component.get('types'), list):
+                raise LocationError('Google returned invalid country data.')
+            if 'country' in component['types']:
+                returned_code = component.get('short_name')
+                if not isinstance(returned_code, str) or not re.fullmatch(r'[A-Z]{2}', returned_code):
+                    raise LocationError('Google returned invalid country data.')
+                codes.add(returned_code)
+    if not codes:
+        raise LocationError('Google returned invalid country data.')
+    return code in codes
 
 
 def lookup_country(code: str) -> CountryView:

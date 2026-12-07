@@ -25,7 +25,7 @@ The retained capital names, coordinates, multiple-capital answers, and country
 ordering are unchanged. Both round types use this same pool; a new cycle begins
 after all 100 countries have been used. Restart the backend to load dataset edits.
 
-## Google setup for name mode
+## Google setup
 
 1. In the backend key's Google Cloud project, enable **Geocoding API** and allow
    that API in the key's API restrictions. Keep Street View Static API enabled
@@ -40,8 +40,10 @@ after all 100 countries have been used. Restart the backend to load dataset edit
 
 The location module queries Google Geocoding with `components=country:XX`,
 verifies the result is the requested country, and returns its Place ID and display
-viewport. It caches successful results in memory for 24 hours. Only name mode
-uses this API; requests to poll/submit/resume reuse the current round's data.
+viewport. It caches successful results in memory for 24 hours. Name-mode
+requests to poll/submit/resume reuse the current round's country display data.
+Map submissions also use Geocoding: `is_location_in_country(lat, lng, code)`
+reverse-geocodes the guess to decide whether to award the country bonus.
 No capital names or capital coordinates are sent before the player submits.
 Google boundary coverage varies; a country Place ID does not guarantee its
 Country-layer polygon is supported. The common map shows unavailable-layer errors.
@@ -66,6 +68,20 @@ State includes `mode`, `country`, `country_place_id`, `country_bounds`, `round_i
 The Place ID and bounds are null in map mode. `correct` is null before answering
 or on timeout, false for an incorrect answer, and true for a correct answer.
 
+## Map scoring
+
+- Calculate distance to the nearest stored capital and use the existing
+  `single_player_round_score(distance)` formula.
+- Add **1000 points** if `location.country.is_location_in_country` confirms the
+  guess belongs to the current round's country. The maximum is **6000** per map
+  round. A different country or no country result gives no bonus.
+- Both the returned `score` and accumulated `total_score` include the bonus;
+  the frontend displays these existing fields directly.
+- A failed country lookup returns 503 without saving a guess, awarding points or
+  ending the round. The player can retry within the original time limit.
+- Completed submissions return the saved result without another Google request
+  or duplicate points. Text-mode scoring is unchanged.
+
 ## Name comparison and scoring
 
 - Strip leading/trailing whitespace and compare with `casefold()` against every
@@ -81,7 +97,8 @@ or on timeout, false for an incorrect answer, and true for a correct answer.
 
 Country lookup failures while creating a text round return 503 with a safe
 setup/network message. They do not advance the round counter or change accumulated
-score. Map rounds do not perform the lookup. The browser allows retrying.
+score. Map rounds perform their country-membership lookup only when submitting
+a guess, not when starting a round. The browser allows retrying.
 
 Tests (from `backend`):
-`python -m pytest tests/test_capfinder.py tests/test_country_lookup.py tests/test_locations.py tests/test_scoring.py -q`
+`python -m pytest tests/test_capfinder.py tests/test_country_lookup.py tests/test_country_membership.py tests/test_locations.py tests/test_scoring.py -q`
