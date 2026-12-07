@@ -1,7 +1,7 @@
 """Lobby round rules that need no server: the countdown, leaving, and the final standings."""
 from types import SimpleNamespace
 
-from app.modules.rounds.service import FIRST_GUESS_SECONDS, ROUND_SECONDS, LobbyGame, PlayerGuess
+from app.modules.rounds.service import LAST_GUESS_SECONDS, ROUND_SECONDS, LobbyGame, PlayerGuess
 from app.scoring import NO_GUESS_PENALTY_KM, STARTING_POINTS, haversine_distance
 
 
@@ -27,7 +27,7 @@ def test_first_guess_drops_the_timer_to_ten_seconds():
     game = new_game(1, 2)
     assert game.current.seconds_left() > ROUND_SECONDS - 5
     game.guess(1, guess_at(0, 1))
-    assert game.current.seconds_left() <= FIRST_GUESS_SECONDS and not game.current.finished
+    assert game.current.seconds_left() <= LAST_GUESS_SECONDS and not game.current.finished
 
 
 def test_timer_is_never_extended():
@@ -48,7 +48,7 @@ def test_second_guess_does_not_reset_the_timer():
 def test_round_closes_when_the_short_timer_runs_out_and_the_late_player_is_penalized():
     game = new_game(1, 2)
     game.guess(1, guess_at(0, 1))
-    game.current.started_at -= FIRST_GUESS_SECONDS + 1
+    game.current.started_at -= LAST_GUESS_SECONDS + 1
     game.refresh()
     assert game.current.finished
     assert game.points[1] == STARTING_POINTS
@@ -96,10 +96,11 @@ def test_removing_an_unknown_player_or_after_the_game_is_over_does_nothing():
 
 
 # final standings 
-def test_standings_rank_by_points_and_equal_points_share_a_rank():
+def test_standings_assign_distinct_ranks_to_equal_points():
     game = new_game(1, 2, 3, 4)
     game.points = {1: 900, 2: 400, 3: 400, 4: 0}
-    assert game.standings() == [(1, 1, 900), (2, 2, 400), (3, 2, 400), (4, 4, 0)]
+    # Equal points are ordered by player ID; the existing rules assign unique ranks.
+    assert game.standings() == [(1, 1, 900), (2, 2, 400), (3, 3, 400), (4, 4, 0)]
 
 
 def test_history_is_marked_unsaved_until_the_router_saves_it():

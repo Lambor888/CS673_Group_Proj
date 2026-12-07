@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 from app.modules.rounds.service import (
-    FIRST_GUESS_SECONDS, ROUND_SECONDS, LobbyGame, PlayerGuess,
+    LAST_GUESS_SECONDS, ROUND_SECONDS, LobbyGame, PlayerGuess,
 )
 from app.scoring import NO_GUESS_PENALTY_KM, STARTING_POINTS, haversine_distance
 
@@ -28,7 +28,7 @@ def test_first_guess_drops_the_timer_to_ten_seconds():
     game = new_game(1, 2)
     assert game.current.seconds_left() > ROUND_SECONDS - 5
     game.guess(1, guess_at(0, 1))
-    assert game.current.seconds_left() <= FIRST_GUESS_SECONDS
+    assert game.current.seconds_left() <= LAST_GUESS_SECONDS
     assert not game.current.finished
 
 
@@ -50,7 +50,7 @@ def test_second_guess_does_not_reset_the_timer():
 def test_round_closes_when_the_short_timer_runs_out_and_late_player_is_penalized():
     game = new_game(1, 2)
     game.guess(1, guess_at(0, 1))
-    game.current.started_at -= FIRST_GUESS_SECONDS + 1   # ten seconds pass
+    game.current.started_at -= LAST_GUESS_SECONDS + 1   # ten seconds pass
     game.refresh()
     assert game.current.finished
     assert game.points[1] == STARTING_POINTS

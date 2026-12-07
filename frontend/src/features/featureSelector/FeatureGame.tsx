@@ -28,7 +28,7 @@ function FeatureGameContent({ ind }: { ind: string | undefined }){
 
     const navigator = useNavigate()
 
-    let countries: Record<string, string> = {
+    const countries: Record<string, string> = {
         "BW": "botswana",
         "SZ": "eswatini",
         "GH": "ghana",
