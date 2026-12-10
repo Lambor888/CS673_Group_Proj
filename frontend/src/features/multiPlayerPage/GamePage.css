@@ -46,7 +46,7 @@
   flex-direction: column;
   padding: 0 6px;
   font-size: 0.9rem;
-  color: #fff;
+  color: #0f172a;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
 }
@@ -58,7 +58,6 @@
 
 .glass-messages p {
   margin: 0 0 6px;
-  color: #fff;
   overflow-wrap: anywhere;
 }
 
